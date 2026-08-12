@@ -1,107 +1,35 @@
+import PhoneForm from '@/components/phone-form';
+import api from '@/utils/crud-api';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { RadioButton } from 'react-native-paper'; // npm install ....
-import api from '../utils/crud-api';
+import { Alert } from 'react-native';
 
-const EditPhone = () => {
-    const {id, name, sect, tel} = useLocalSearchParams();
-    const [newName, setNewName] = useState(name);
-    const [newSect, setNewSect] = useState(sect);
-    const [newTel, setNewTel] = useState(tel);
-    const router = useRouter();
+const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value ?? '';
 
-    const updatePhone = async () => {
-        if(name===''|| sect==='' || tel==='') {
-            console.log("Please Enter phone info");
-            Alert.alert("Please Enter phone info");
-            return;
-        }
-        try {
-            const res = await api.put('phones/'+id, {
-                name: newName,
-                sect: newSect,
-                tel: newTel
-            });
-            router.navigate('/');
-            //console.log(res);
-        } catch(err) {
-            console.log(err);
-        }
+export default function EditPhone() {
+  const params = useLocalSearchParams<{ id: string; name: string; sect: string; tel: string }>();
+  const router = useRouter();
+  const [name, setName] = useState(first(params.name));
+  const [sect, setSect] = useState(first(params.sect));
+  const [tel, setTel] = useState(first(params.tel));
+  const [isSaving, setIsSaving] = useState(false);
+
+  const updatePhone = async () => {
+    if (!name.trim() || !sect || !tel.trim()) {
+      Alert.alert('Incomplete information', 'Please complete all fields before saving.');
+      return;
     }
+    try {
+      setIsSaving(true);
+      await api.put(`/phones/${first(params.id)}`, { name: name.trim(), sect, tel: tel.trim() });
+      router.back();
+    } catch (err) {
+      console.log(err);
+      Alert.alert('Unable to update contact', 'Please check your server connection and try again.');
+    } finally { setIsSaving(false); }
+  };
 
-    return(
-        <View style={styles.container}>
-            <Text style={styles.title}>Update Information</Text>
-            <Text style={{fontWeight: 'bold'}}>Name: </Text>
-            <TextInput style={styles.input}
-                    value={newName}
-                    onChangeText={(text)=> setNewName(text)}
-                    placeholder='Your Name' />
-            <RadioButton.Group  value={newSect}
-                onValueChange={value => setNewSect(value)}>
-                <View style={{flexDirection: 'row', alignItems: 'center'}}>
-                    <Text style={{fontWeight: 'bold'}}>Section: </Text>
-                    <RadioButton value="CED" />
-                    <Text>CED</Text>
-                    <RadioButton value="TCT" />
-                    <Text>TCT</Text>
-                </View>
-            </RadioButton.Group>
-            <Text style={{fontWeight: 'bold'}}>Tel: </Text>
-            <TextInput style={styles.input}
-                    value={newTel}
-                    onChangeText={(text)=> setNewTel(text)}
-                    placeholder='Phone No.' />
-
-            <View style={{flexDirection: 'row', justifyContent: 'center', marginTop: 20,}}>
-                <TouchableOpacity onPress={()=>router.back()}
-                    style={{backgroundColor: 'rgb(209, 182, 2)', padding: 10,
-                        borderRadius: 5, marginRight: 10,
-                    }}>
-                    <Text style={{color: 'white', fontWeight: 'bold',
-                        textAlign: 'center',
-                    }}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={()=>updatePhone()}
-                    style={{backgroundColor: 'rgb(200, 100, 50)', padding: 10,
-                        borderRadius: 5,
-                    }}>
-                    <Text style={{color: 'white', fontWeight: 'bold',
-                        textAlign: 'center',
-                    }}>Update Info</Text>
-                </TouchableOpacity>
-            </View>
-        </View>
-    )
+  return <PhoneForm title="Edit contact" subtitle="Update this student's details and save your changes."
+    submitLabel="Save changes" savingLabel="Updating..." name={name} sect={sect} tel={tel} isSaving={isSaving}
+    onNameChange={setName} onSectChange={setSect} onTelChange={setTel} onSubmit={updatePhone} onCancel={() => router.back()} />;
 }
-export default EditPhone;
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        margin: 10,
-        padding: 20,
-        backgroundColor: '#ddd',
-    },
-    title:{
-        fontSize: 32,
-        color: '#47F',
-        fontWeight: 'bold',
-        textAlign: 'center',
-    },
-    form: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        backgroundColor: '#DDF',
-        paddingHorizontal: 20,
-    },
-    input: {
-        height: 50,
-        borderColor: '#ccc',
-        padding: 10,
-        borderRadius: 5,
-        backgroundColor: 'white',
-    },
-});

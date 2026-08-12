@@ -1,101 +1,75 @@
-
 import { Link } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import api from "../utils/crud-api";
 
-export default function Card(props) {
+type Phone = { id: string; name: string; sect: string; tel: string };
+type CardProps = { phone: Phone; refresh: () => Promise<void> };
 
-  const delPhone = async (id: string) => {
-    console.log("Delete phone with id:", id);
+export default function Card({ phone, refresh }: CardProps) {
+  const deletePhone = () => Alert.alert(
+    'Delete contact?',
+    `${phone.name} will be removed from your directory.`,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
         try {
-            const res = await api.delete('phones/' + id);
-            props.refresh();
-            console.log(res);
-        } catch(err) {
-            console.log(err);
+          await api.delete(`/phones/${phone.id}`);
+          await refresh();
+        } catch (err) {
+          console.log(err);
+          Alert.alert('Unable to delete contact', 'Please check your server connection.');
         }
-/*
-    Alert.alert(
-      "Are you sure?", // Title
-      "Do you really want to delete this file?", // Message
-      [
-        {
-          //text: "Cancel",
-          //onPress: () => console.log("Cancel Pressed"),
-          //style: "cancel" // Applies default cancel styling (iOS only)
-        },
-        { 
-          text: "Delete", 
-          onPress: () => console.log("Delete Pressed"),
-          style: "destructive" // Applies red text styling (iOS only)
-        }
-      ],
-      { cancelable: true } // Allows closing the popup by tapping outside (Android only)
-    );
-    */
-  };
+      } },
+    ],
+  );
 
-    return (
-        <View style={styles.container} key={props.phone.id}>
-          <View style={styles.text}>
-            <Text style={styles.text}>{props.phone.name}</Text>
-            <Text style={styles.text}>{props.phone.sect}</Text>
-            <Text style={styles.text}>Tel No.: {props.phone.tel}</Text>
-          </View>
-          <View style={{flexDirection: 'row'}}>
-              <Link href={{
-                pathname: "/editPhone",
-                params: { 
-                    id: props.phone.id, 
-                    name:  props.phone.name,
-                    sect: props.phone.sect,
-                    tel: props.phone.tel,
-                  },
-                }}            
-                push style={{backgroundColor: 'yellow', padding: 10,
-                    margin: 5, borderRadius: 5,}}>
-                    <Text style={{
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'black',
-                      fontWeight: 'bold',
-                      textAlign: 'center',
-                    }}>Edit</Text>
-            </Link>
-            <TouchableOpacity onPress={()=>delPhone(props.phone.id)}
-               style={{backgroundColor: 'red', padding: 10,
-                    margin: 5, borderRadius: 5,}}>
-                <Text
-                  style={{padding: 5, margin: 5, borderRadius: 5, color: 'white', fontWeight: 'bold', textAlign: 'center',}}>
-                    Delete
-                </Text>
-            </TouchableOpacity>
-          </View>
+  const initials = phone.name.split(' ').filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.topRow}>
+        <View style={styles.avatar}><Text style={styles.avatarText}>{initials || '?'}</Text></View>
+        <View style={styles.details}>
+          <Text style={styles.name} numberOfLines={1}>{phone.name}</Text>
+          <View style={styles.badge}><Text style={styles.badgeText}>{phone.sect}</Text></View>
         </View>
-    )
+      </View>
+      <View style={styles.phoneRow}>
+        <Text style={styles.phoneIcon}>☎</Text>
+        <Text style={styles.phone}>{phone.tel}</Text>
+      </View>
+      <View style={styles.divider} />
+      <View style={styles.actions}>
+        <Link href={{ pathname: '/editPhone', params: phone }} asChild>
+          <Pressable style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+            <Text style={styles.editText}>✎  Edit</Text>
+          </Pressable>
+        </Link>
+        <Pressable onPress={deletePhone} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+          <Text style={styles.deleteText}>Delete</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 }
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: "center",
-    justifyContent:"space-between",
-    borderRadius: 10,
-    padding: 5,
-    marginVertical: 5,
-    marginHorizontal: 20,
-    backgroundColor: '#47F',
-  },
-  list: {
-    backgroundColor: '#47F',
-    padding: 10,
-    margin: 5,
-    borderRadius: 10,
-    borderColor: 'red',
-    alignItems: 'center',
-  },
-  text: {
-    color: 'white',
-    fontSize: 18,
-  }
+  card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 17, marginBottom: 12, borderWidth: 1, borderColor: '#E3EEF9', shadowColor: '#1F5F99', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  topRow: { flexDirection: 'row', alignItems: 'center' },
+  avatar: { width: 50, height: 50, borderRadius: 17, backgroundColor: '#E1F0FF', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#1473D2', fontWeight: '800', fontSize: 16 },
+  details: { flex: 1, marginLeft: 13, alignItems: 'flex-start' },
+  name: { color: '#183B56', fontSize: 18, fontWeight: '700', marginBottom: 5 },
+  badge: { backgroundColor: '#EEF7FF', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
+  badgeText: { color: '#2B7EC1', fontSize: 11, fontWeight: '700' },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
+  phoneIcon: { color: '#5A8FC2', fontSize: 15, marginRight: 9 },
+  phone: { color: '#486581', fontSize: 15, fontWeight: '500' },
+  divider: { height: 1, backgroundColor: '#EDF3F8', marginVertical: 14 },
+  actions: { flexDirection: 'row', gap: 10 },
+  editButton: { flex: 1, height: 40, borderRadius: 12, backgroundColor: '#E8F3FF', alignItems: 'center', justifyContent: 'center' },
+  editText: { color: '#1473D2', fontWeight: '700' },
+  deleteButton: { paddingHorizontal: 20, height: 40, borderRadius: 12, backgroundColor: '#FFF1F2', alignItems: 'center', justifyContent: 'center' },
+  deleteText: { color: '#D6455D', fontWeight: '700' },
+  pressed: { opacity: 0.65 },
 });
