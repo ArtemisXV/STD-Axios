@@ -1,27 +1,38 @@
 import { Link } from "expo-router";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import api from "../utils/crud-api";
 
 type Phone = { id: string; name: string; sect: string; tel: string };
 type CardProps = { phone: Phone; refresh: () => Promise<void> };
 
 export default function Card({ phone, refresh }: CardProps) {
-  const deletePhone = () => Alert.alert(
-    'Delete contact?',
-    `${phone.name} will be removed from your directory.`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        try {
-          await api.delete(`/phones/${phone.id}`);
-          await refresh();
-        } catch (err) {
-          console.log(err);
-          Alert.alert('Unable to delete contact', 'Please check your server connection.');
-        }
-      } },
-    ],
-  );
+  const confirmDelete = () => {
+    if (Platform.OS === 'web') {
+      if (window.confirm(`ยืนยันการลบ ${phone.name} หรือไม่?`)) {
+        void deletePhone();
+      }
+      return;
+    }
+
+    Alert.alert(
+      'ยืนยันการลบข้อมูล',
+      `คุณต้องการลบ ${phone.name} ออกจากรายชื่อหรือไม่?`,
+      [
+        { text: 'ยกเลิก', style: 'cancel' },
+        { text: 'ลบข้อมูล', style: 'destructive', onPress: () => void deletePhone() },
+      ],
+    );
+  };
+
+  const deletePhone = async () => {
+    try {
+      await api.delete(`/phones/${phone.id}`);
+      await refresh();
+    } catch (err) {
+      console.log(err);
+      Alert.alert('ลบข้อมูลไม่สำเร็จ', 'กรุณาตรวจสอบการเชื่อมต่อกับเซิร์ฟเวอร์');
+    }
+  };
 
   const initials = phone.name.split(' ').filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
 
@@ -45,7 +56,7 @@ export default function Card({ phone, refresh }: CardProps) {
             <Text style={styles.editText}>✎  Edit</Text>
           </Pressable>
         </Link>
-        <Pressable onPress={deletePhone} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+        <Pressable onPress={confirmDelete} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
           <Text style={styles.deleteText}>Delete</Text>
         </Pressable>
       </View>
